@@ -96,6 +96,7 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
         Compilers compilers = incremental.compilers(scalaInstance, ClasspathOptionsUtil.boot(), Option.apply(Jvm.current().getJavaHome().toPath()), scalaCompiler);
 
         List<String> scalacOptions = new ZincScalaCompilerArgumentsGenerator().generate(spec);
+        // Not a task input, because the absolute path would make the build cache key depend on the project location
         addSourceRoot(spec, scalacOptions);
         List<String> javacOptions = new JavaCompilerArgumentsBuilder(spec).includeClasspath(false).noEmptySourcePath().build();
 
@@ -171,9 +172,6 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
         return WorkResults.didWork(true);
     }
 
-    // Scala 3 relativizes source paths against -sourceroot when writing SemanticDB files. It defaults to the working
-    // directory of the compiler daemon, which is not the project directory. We add it here rather than in the task
-    // inputs, so that the absolute path does not affect build cache keys.
     private void addSourceRoot(ScalaJavaJointCompileSpec spec, List<String> scalacOptions) {
         if (!ZincScalaCompilerFactory.isScala3(scalaInstance.actualVersion())) {
             return;
@@ -184,6 +182,7 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
             }
         }
         scalacOptions.add("-sourceroot");
+        // The working directory of the spec is the project directory, unlike that of the compiler daemon
         scalacOptions.add(spec.getWorkingDir().getAbsolutePath());
     }
 
