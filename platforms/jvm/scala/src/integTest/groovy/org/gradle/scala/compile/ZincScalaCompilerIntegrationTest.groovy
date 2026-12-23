@@ -20,6 +20,7 @@ import org.gradle.integtests.fixtures.ScalaCoverage
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
+import org.gradle.util.internal.VersionNumber
 import org.junit.Assume
 import spock.lang.Issue
 
@@ -164,8 +165,8 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
     }
 
     @Issue("https://github.com/gradle/gradle/issues/27161")
-    def "does not override user-provided Scala 3 -sourceroot"() {
-        Assume.assumeTrue(versionNumber.major >= 3)
+    def "does not override user-provided Scala 3 #option"() {
+        Assume.assumeTrue(versionNumber >= VersionNumber.parse(minScalaVersion))
 
         file("src/main/scala/compile/test/Person.scala") << """
             package compile.test
@@ -173,7 +174,7 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
             class Person
         """
         buildFile << """
-            compileScala.scalaCompileOptions.additionalParameters = ["-Xsemanticdb", "-sourceroot", file("src/main").absolutePath]
+            compileScala.scalaCompileOptions.additionalParameters = ["-Xsemanticdb", "$option", file("src/main").absolutePath]
         """
 
         when:
@@ -181,6 +182,11 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
 
         then:
         scalaClassFile("META-INF/semanticdb/scala/compile/test/Person.scala.semanticdb").assertIsFile()
+
+        where:
+        option         | minScalaVersion
+        "-sourceroot"  | "3.0.0"
+        "--sourceroot" | "3.4.3"
     }
 
     def "compiles Java code incrementally"() {

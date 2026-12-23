@@ -177,7 +177,9 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
             return;
         }
         for (String option : scalacOptions) {
-            if (option.equals("-sourceroot") || option.startsWith("-sourceroot:")) {
+            // Scala 3.4.3 and later also accept options with two dashes
+            String name = option.startsWith("--") ? option.substring(1) : option;
+            if (name.equals("-sourceroot") || name.startsWith("-sourceroot:")) {
                 return;
             }
         }
